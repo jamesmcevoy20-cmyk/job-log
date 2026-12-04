@@ -31,6 +31,20 @@ jobs.forEach(j => {
   j.history = j.history && j.history.length ? j.history : [{ status: j.status || 'Quote', at: j.created || Date.now() }];
 });
 
+// fill in times for DIY Guy jobs created before times existed (read from the "Time: 9am to 11am" note line)
+(function backfillTimes() {
+  let n = 0;
+  jobs.forEach(j => {
+    if (j.time || j.source !== 'DIY Guy') return;
+    const m = /Time:[^\n]*?(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i.exec(j.notes || '');
+    if (!m) return;
+    let h = Number(m[1]) % 12; if (/pm/i.test(m[3])) h += 12;
+    j.time = String(h).padStart(2, '0') + ':' + (m[2] || '00');
+    n++;
+  });
+  if (n) { console.log('Filled in times for', n, 'DIY Guy jobs'); fs.writeFileSync(DB_FILE, JSON.stringify(jobs)); }
+})();
+
 let writing = Promise.resolve();
 function writeAtomic(file, text) {
   writing = writing.then(() => new Promise(res => {
