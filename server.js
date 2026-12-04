@@ -48,6 +48,7 @@ const saveSettings = () => writeAtomic(SETTINGS_FILE, JSON.stringify(settings));
 const id = () => crypto.randomBytes(8).toString('hex');
 const str = (v, n = 2000) => String(v == null ? '' : v).slice(0, n);
 const STATUSES = ['Quote', 'Booked', 'In progress', 'Done', 'Invoiced'];
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const LABELS = ['', 'Before', 'During', 'After'];
 
 // ---------- automatic daily backup of the data file ----------
@@ -152,6 +153,7 @@ app.post('/api/intake', express.json({ limit: '100kb' }), (req, res) => {
         set('title', str(b.title, 200).trim());
         set('notes', str(b.notes, 5000).trim());
         if (/^\d{4}-\d{2}-\d{2}$/.test(b.date || '')) set('date', b.date);
+        if ('time' in b) set('time', TIME_RE.test(b.time) ? b.time : '');
         if (STATUSES.includes(b.status) && dup.status !== b.status) {
           dup.status = b.status; dup.history.push({ status: b.status, at: Date.now() }); changed = true;
         }
@@ -170,6 +172,7 @@ app.post('/api/intake', express.json({ limit: '100kb' }), (req, res) => {
     notes: str(b.notes, 5000).trim(),
     status,
     date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : new Date().toISOString().slice(0, 10),
+    time: TIME_RE.test(b.time) ? b.time : '',
     photos: [], photoMeta: {},
     history: [{ status, at: Date.now() }],
     created: Date.now(),
@@ -230,6 +233,7 @@ function clean(body, old) {
     notes: str(body.notes, 5000).trim(),
     status,
     date: /^\d{4}-\d{2}-\d{2}$/.test(body.date || '') ? body.date : (old.date || new Date().toISOString().slice(0, 10)),
+    time: 'time' in body ? (TIME_RE.test(body.time) ? body.time : '') : (old.time || ''),
     photos: old.photos || [],
     photoMeta: old.photoMeta || {},
     history,
@@ -381,8 +385,8 @@ app.get('/api/export.csv', (req, res) => {
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return '"' + s.replace(/"/g, '""') + '"';
   };
-  const head = ['Date', 'Customer', 'Phone', 'Email', 'Address', 'Job', 'Status', 'Notes', 'Photos'];
-  const rows = jobs.map(j => [j.date, j.customer, j.phone, j.email, j.address, j.title, j.status, j.notes, j.photos.length].map(cell).join(','));
+  const head = ['Date', 'Time', 'Customer', 'Phone', 'Email', 'Address', 'Job', 'Status', 'Notes', 'Photos'];
+  const rows = jobs.map(j => [j.date, j.time || '', j.customer, j.phone, j.email, j.address, j.title, j.status, j.notes, j.photos.length].map(cell).join(','));
   res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="job-log-export.csv"' });
   res.send('﻿' + [head.map(cell).join(','), ...rows].join('\r\n'));
 });
@@ -423,7 +427,7 @@ app.get('/api/jobs/:id/report.pdf', (req, res) => {
     doc.font('Helvetica').fontSize(11).fillColor(INK).text(String(v), 145, y0, { width: W - 105 });
     doc.y = Math.max(doc.y, y0 + 14) + 4;
   };
-  row('Date', j.date ? fmtDate(j.date + 'T00:00:00') : '');
+  row('Date', j.date ? fmtDate(j.date + 'T00:00:00') + (j.time ? ' at ' + j.time : '') : '');
   row('Customer', j.customer);
   row('Address', j.address);
   row('Phone', j.phone);

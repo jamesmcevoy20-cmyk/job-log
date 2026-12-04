@@ -88,6 +88,7 @@ const pillCls=s=>s==='Done'||s==='Invoiced'?'done':s==='In progress'?'progress':
 const fmtDT=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
 const LABELS=['','Before','During','After'];
 const meta=(j,f)=>(j.photoMeta&&j.photoMeta[f])||{};
+const withTime=j=>fmtDate(j.date)+(j.time?' '+j.time:'');
 const fmtDate=d=>{if(!d)return'';try{return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}catch(e){return d}};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 
@@ -126,7 +127,7 @@ function jobCard(j){
   if(j.photos.length)th.style.backgroundImage='url('+photoUrl(j.photos[0])+')';else th.textContent='No pic';
   return el('div',{class:'card job',onclick:()=>go({name:'detail',id:j.id})},th,
     el('div',{class:'info'},el('div',{class:'t'},j.customer),el('div',{class:'s'},j.title),
-      el('div',{class:'s'},[fmtDate(j.date),j.address].filter(Boolean).join(' · ')),
+      el('div',{class:'s'},[withTime(j),j.address].filter(Boolean).join(' · ')),
       el('span',{class:'pill '+pillCls(j.status)},j.status),j.photos.length?el('span',{class:'s'},'  '+j.photos.length+' 📷'):null));
 }
 function renderList(){
@@ -185,7 +186,7 @@ function renderDetail(id){
     el('button',{class:'back',onclick:()=>go({name:'list'})},'← All jobs'),
     el('div',{class:'card'},
       el('h2',{style:'margin:0 0 6px'},j.title||j.customer),el('span',{class:'pill '+pillCls(j.status)},j.status),
-      kv('Date',fmtDate(j.date)),kv('Customer',j.customer),
+      kv('Date',fmtDate(j.date)),kv('Time',j.time),kv('Customer',j.customer),
       kv('Phone',j.phone,j.phone?'tel:'+j.phone.replace(/[^+\d]/g,''):null),
       kv('Email',j.email,j.email?'mailto:'+j.email:null),
       kv('Address',j.address,map),kv('Notes',j.notes),
@@ -193,7 +194,7 @@ function renderDetail(id){
     el('div',{class:'card'},el('b',{},'Photos ('+j.photos.length+')'),gal),
     hist.length>1?el('div',{class:'card'},el('b',{},'Progress'),el('ul',{class:'tl'},hist.map(h=>el('li',{},h.status,el('small',{},fmtDT(h.at)))))):null,
     others.length?el('div',{class:'card'},el('b',{},'Other jobs for '+j.customer+' ('+others.length+')'),
-      el('div',{class:'hist'},others.map(o=>el('div',{class:'s',onclick:()=>go({name:'detail',id:o.id})},[fmtDate(o.date),o.title||'Job',o.status].filter(Boolean).join(' · '))))):null,
+      el('div',{class:'hist'},others.map(o=>el('div',{class:'s',onclick:()=>go({name:'detail',id:o.id})},[withTime(o),o.title||'Job',o.status].filter(Boolean).join(' · '))))):null,
     el('div',{class:'row'},reportBtn,el('button',{class:'ghost',onclick:()=>go({name:'form',job:j})},'Edit / add photos')),
     el('div',{class:'row',style:'margin-top:10px'},
       el('button',{class:'danger',onclick:async function(){
@@ -264,6 +265,7 @@ function renderForm(job){
   };
   const statusSel=el('select',{},STATUSES.map(s=>el('option',{value:s},s)));statusSel.value=j.status||'Quote';
   const dateIn=el('input',{type:'date'});dateIn.value=j.date||today();
+  const timeIn=el('input',{type:'time'});timeIn.value=j.time||'';
   const gal=el('div',{class:'photos'});
   const labelSel=(val,cb)=>{const s=el('select',{class:'lsel'},LABELS.map(l=>el('option',{value:l},l||'Label…')));s.value=val||'';s.onchange=()=>cb(s.value);return s};
   const draw=()=>{
@@ -284,7 +286,7 @@ function renderForm(job){
   const picIn=el('input',{type:'file',accept:'image/*',multiple:'',onchange:onPick});
   const save=el('button',{type:'button'},'Save job');
   save.onclick=async()=>{
-    const data={customer:f.customer.value,phone:f.phone.value,email:f.email.value,address:f.address.value,title:f.title.value,notes:f.notes.value,status:statusSel.value,date:dateIn.value};
+    const data={customer:f.customer.value,phone:f.phone.value,email:f.email.value,address:f.address.value,title:f.title.value,notes:f.notes.value,status:statusSel.value,date:dateIn.value,time:timeIn.value};
     if(!data.customer.trim()){toast('Enter a customer name');f.customer.focus();return}
     save.disabled=true;save.textContent='Saving…';
     try{
@@ -315,7 +317,8 @@ function renderForm(job){
       el('div',{class:'row'},el('div',{},...field('phone','Phone','input','tel')),el('div',{},...field('email','Email','input','email'))),
       field('address','Address','textarea',null,'Job address'),
       field('title','Job','input','text','e.g. Replace boiler'),
-      el('div',{class:'row'},el('div',{},el('label',{class:'l'},'Status'),statusSel),el('div',{},el('label',{class:'l'},'Date'),dateIn)),
+      el('div',{class:'row'},el('div',{},el('label',{class:'l'},'Date'),dateIn),el('div',{},el('label',{class:'l'},'Time (optional)'),timeIn)),
+      el('label',{class:'l'},'Status'),statusSel,
       field('notes','Notes','textarea')),
     el('div',{class:'card'},el('b',{},'Photos'),gal,
       el('div',{class:'actions'},
