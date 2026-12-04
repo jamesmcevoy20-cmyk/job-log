@@ -141,9 +141,21 @@ app.post('/api/intake', express.json({ limit: '100kb' }), (req, res) => {
   if (ref) {
     const dup = jobs.find(j => j.sourceRef === ref);
     if (dup) {
-      if (b.syncStatus && STATUSES.includes(b.status) && dup.status !== b.status) {
-        dup.status = b.status; dup.history.push({ status: b.status, at: Date.now() });
-        return save().then(() => res.json({ ok: true, id: dup.id, updated: true }));
+      if (b.syncStatus) {
+        // The sending site edited the booking: copy the changed details across too.
+        let changed = false;
+        const set = (k, v) => { if (dup[k] !== v) { dup[k] = v; changed = true; } };
+        set('customer', customer);
+        set('phone', str(b.phone, 60).trim());
+        set('email', str(b.email, 200).trim());
+        set('address', str(b.address, 500).trim());
+        set('title', str(b.title, 200).trim());
+        set('notes', str(b.notes, 5000).trim());
+        if (/^\d{4}-\d{2}-\d{2}$/.test(b.date || '')) set('date', b.date);
+        if (STATUSES.includes(b.status) && dup.status !== b.status) {
+          dup.status = b.status; dup.history.push({ status: b.status, at: Date.now() }); changed = true;
+        }
+        if (changed) return save().then(() => res.json({ ok: true, id: dup.id, updated: true }));
       }
       return res.json({ ok: true, id: dup.id, duplicate: true });
     }
