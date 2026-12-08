@@ -40,7 +40,7 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px;font-we
 .p{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#ddd}
 .p img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
 .x{position:absolute;top:4px;right:4px;padding:2px 9px;border-radius:99px;background:rgba(0,0,0,.65);color:#fff;font-size:16px}
-.kv{margin:8px 0}.kv b{display:block;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.kv{margin:8px 0;white-space:pre-wrap}.kv b{display:block;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .kv a{color:var(--acc)}
 .empty{text-align:center;color:var(--mute);padding:40px 10px}
 .back{background:none;color:var(--acc);padding:6px 0}
@@ -182,15 +182,17 @@ function renderDetail(id){
   const others=jobs.filter(x=>x.id!==j.id&&x.customer.trim().toLowerCase()===j.customer.trim().toLowerCase());
   let armed=false;
   const reportBtn=el('button',{onclick:function(){shareReport(j,this)}},'📄 PDF report');
-  app.replaceChildren(
+  app.replaceChildren(...[
     el('button',{class:'back',onclick:()=>go({name:'list'})},'← All jobs'),
     el('div',{class:'card'},
       el('h2',{style:'margin:0 0 6px'},j.title||j.customer),el('span',{class:'pill '+pillCls(j.status)},j.status),
       kv('Date',fmtDate(j.date)),kv('Time',j.time),kv('Customer',j.customer),
       kv('Phone',j.phone,j.phone?'tel:'+j.phone.replace(/[^+\d]/g,''):null),
       kv('Email',j.email,j.email?'mailto:'+j.email:null),
-      kv('Address',j.address,map),kv('Notes',j.notes),kv('Work carried out',j.work),
+      kv('Address',j.address,map),kv('Notes',j.notes),
       el('label',{class:'l'},'Change status'),statusSel),
+    el('div',{class:'card'},el('b',{},'Work carried out'),
+      j.work?el('div',{class:'kv',style:'white-space:pre-wrap;margin:6px 0 0'},j.work):el('div',{class:'s',style:'margin-top:6px;white-space:normal'},'Nothing recorded yet. Tap “Edit / add photos” to add what was done.')),
     el('div',{class:'card'},el('b',{},'Photos ('+j.photos.length+')'),gal),
     hist.length>1?el('div',{class:'card'},el('b',{},'Progress'),el('ul',{class:'tl'},hist.map(h=>el('li',{},h.status,el('small',{},fmtDT(h.at)))))):null,
     others.length?el('div',{class:'card'},el('b',{},'Other jobs for '+j.customer+' ('+others.length+')'),
@@ -200,7 +202,7 @@ function renderDetail(id){
       el('button',{class:'danger',onclick:async function(){
         if(!armed){armed=true;this.textContent='Tap again to delete';setTimeout(()=>{armed=false;this.textContent='Delete'},4000);return}
         try{await api('DELETE','/api/jobs/'+j.id);jobs=jobs.filter(x=>x.id!==j.id);go({name:'list'})}catch(e){toast('Delete failed: '+e.message)}
-      }},'Delete')));
+      }},'Delete'))].filter(Boolean));
 }
 function renderSettings(){
   ttl.textContent='Settings';
