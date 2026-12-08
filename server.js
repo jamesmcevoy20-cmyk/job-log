@@ -245,6 +245,7 @@ function clean(body, old) {
     address: str(body.address, 500).trim(),
     title: str(body.title, 200).trim(),
     notes: str(body.notes, 5000).trim(),
+    work: 'work' in body ? str(body.work, 5000).trim() : (old.work || ''),
     status,
     date: /^\d{4}-\d{2}-\d{2}$/.test(body.date || '') ? body.date : (old.date || new Date().toISOString().slice(0, 10)),
     time: 'time' in body ? (TIME_RE.test(body.time) ? body.time : '') : (old.time || ''),
@@ -399,8 +400,8 @@ app.get('/api/export.csv', (req, res) => {
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return '"' + s.replace(/"/g, '""') + '"';
   };
-  const head = ['Date', 'Time', 'Customer', 'Phone', 'Email', 'Address', 'Job', 'Status', 'Notes', 'Photos'];
-  const rows = jobs.map(j => [j.date, j.time || '', j.customer, j.phone, j.email, j.address, j.title, j.status, j.notes, j.photos.length].map(cell).join(','));
+  const head = ['Date', 'Time', 'Customer', 'Phone', 'Email', 'Address', 'Job', 'Status', 'Notes', 'Work carried out', 'Photos'];
+  const rows = jobs.map(j => [j.date, j.time || '', j.customer, j.phone, j.email, j.address, j.title, j.status, j.notes, j.work || '', j.photos.length].map(cell).join(','));
   res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="job-log-export.csv"' });
   res.send('﻿' + [head.map(cell).join(','), ...rows].join('\r\n'));
 });
@@ -448,6 +449,12 @@ app.get('/api/jobs/:id/report.pdf', (req, res) => {
   row('Email', j.email);
   row('Status', j.status);
   row('Notes', j.notes);
+  if (j.work) {
+    doc.moveDown(0.6);
+    doc.font('Helvetica-Bold').fontSize(10).fillColor(ACC).text('WORK CARRIED OUT', 40, doc.y);
+    doc.moveDown(0.2);
+    doc.font('Helvetica').fontSize(11).fillColor(INK).text(j.work, 40, doc.y, { width: W });
+  }
 
   if (j.history && j.history.length > 1) {
     doc.moveDown(0.5);

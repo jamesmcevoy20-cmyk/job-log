@@ -120,7 +120,7 @@ gearBtn.onclick=()=>go({name:'settings'});
 
 function match(j){
   const q=filter.q.toLowerCase();
-  return (!filter.status||j.status===filter.status)&&(!q||[j.customer,j.phone,j.email,j.address,j.title,j.notes].join(' ').toLowerCase().includes(q));
+  return (!filter.status||j.status===filter.status)&&(!q||[j.customer,j.phone,j.email,j.address,j.title,j.notes,j.work].join(' ').toLowerCase().includes(q));
 }
 function jobCard(j){
   const th=el('div',{class:'thumb'});
@@ -189,7 +189,7 @@ function renderDetail(id){
       kv('Date',fmtDate(j.date)),kv('Time',j.time),kv('Customer',j.customer),
       kv('Phone',j.phone,j.phone?'tel:'+j.phone.replace(/[^+\d]/g,''):null),
       kv('Email',j.email,j.email?'mailto:'+j.email:null),
-      kv('Address',j.address,map),kv('Notes',j.notes),
+      kv('Address',j.address,map),kv('Notes',j.notes),kv('Work carried out',j.work),
       el('label',{class:'l'},'Change status'),statusSel),
     el('div',{class:'card'},el('b',{},'Photos ('+j.photos.length+')'),gal),
     hist.length>1?el('div',{class:'card'},el('b',{},'Progress'),el('ul',{class:'tl'},hist.map(h=>el('li',{},h.status,el('small',{},fmtDT(h.at)))))):null,
@@ -286,7 +286,7 @@ function renderForm(job){
   const picIn=el('input',{type:'file',accept:'image/*',multiple:'',onchange:onPick});
   const save=el('button',{type:'button'},'Save job');
   save.onclick=async()=>{
-    const data={customer:f.customer.value,phone:f.phone.value,email:f.email.value,address:f.address.value,title:f.title.value,notes:f.notes.value,status:statusSel.value,date:dateIn.value,time:timeIn.value};
+    const data={customer:f.customer.value,phone:f.phone.value,email:f.email.value,address:f.address.value,title:f.title.value,notes:f.notes.value,work:f.work.value,status:statusSel.value,date:dateIn.value,time:timeIn.value};
     if(!data.customer.trim()){toast('Enter a customer name');f.customer.focus();return}
     save.disabled=true;save.textContent='Saving…';
     try{
@@ -319,7 +319,8 @@ function renderForm(job){
       field('title','Job','input','text','e.g. Replace boiler'),
       el('div',{class:'row'},el('div',{},el('label',{class:'l'},'Date'),dateIn),el('div',{},el('label',{class:'l'},'Time (optional)'),timeIn)),
       el('label',{class:'l'},'Status'),statusSel,
-      field('notes','Notes','textarea')),
+      field('notes','Notes','textarea'),
+      field('work','Work carried out','textarea',null,'What was done on the job')),
     el('div',{class:'card'},el('b',{},'Photos'),gal,
       el('div',{class:'actions'},
         el('label',{class:'btn ghost'},'📷 Take photo',camIn),
