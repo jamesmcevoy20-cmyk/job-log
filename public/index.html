@@ -295,13 +295,27 @@ function renderForm(job){
       let saved=job?await api('PUT','/api/jobs/'+job.id,data):await api('POST','/api/jobs',data);
       for(const fn of removed){saved=await api('DELETE','/api/jobs/'+saved.id+'/photos/'+encodeURIComponent(fn))}
       for(const fn of existing){if((exLabel[fn]||'')!==(meta(saved,fn).label||'')){saved=await api('PATCH','/api/jobs/'+saved.id+'/photos/'+encodeURIComponent(fn),{label:exLabel[fn]||''})}}
-      if(queued.length){
-        const fd=new FormData();
-        let n=0;
-        for(const q of queued){save.textContent='Preparing photo '+(++n)+'/'+queued.length+'…';const b=await shrink(q.file);fd.append('photos',b,'photo.jpg');fd.append('labels',q.label||'');fd.append('times',String(q.time))}
-        save.textContent='Uploading photos…';
-        saved=await api('POST','/api/jobs/'+saved.id+'/photos',fd);
-        queued.forEach(q=>URL.revokeObjectURL(q.url));
+      job=saved;   // a retry after a failure updates this job instead of making a duplicate
+      removed=[];
+      let failed=0,n=0;const total=queued.length;
+      for(const q of [...queued]){
+        save.textContent='Uploading photo '+(++n)+'/'+total+'…';
+        let ok=false;
+        for(let attempt=0;attempt<3&&!ok;attempt++){
+          try{
+            const b=await shrink(q.file);
+            const fd=new FormData();fd.append('photos',b,'photo.jpg');fd.append('labels',q.label||'');fd.append('times',String(q.time));
+            saved=await api('POST','/api/jobs/'+saved.id+'/photos',fd);
+            ok=true;
+          }catch(e){if(attempt<2)await new Promise(r=>setTimeout(r,1500*(attempt+1)))}
+        }
+        if(ok){URL.revokeObjectURL(q.url);queued.splice(queued.indexOf(q),1)}else failed++;
+      }
+      job=saved;
+      if(failed){
+        const i2=jobs.findIndex(x=>x.id===saved.id);if(i2>=0)jobs[i2]=saved;else jobs.unshift(saved);
+        draw();
+        throw new Error(failed+' of '+total+' photos did not upload. Check signal and tap Save job again.');
       }
       const i=jobs.findIndex(x=>x.id===saved.id);if(i>=0)jobs[i]=saved;else jobs.unshift(saved);
       go({name:'detail',id:saved.id});
