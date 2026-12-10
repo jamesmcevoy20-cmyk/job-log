@@ -304,6 +304,8 @@ app.delete('/api/jobs/:id', (req, res) => {
 function notifySource(job) {
   const base = (process.env.DIY_GUY_URL || '').replace(/\/+$/, '');
   if (!base || !INTAKE_KEY || job.source !== 'DIY Guy' || !job.sourceRef) return;
+  // another copy of the same booking is still in Job Log (a duplicate was deleted): keep the booking
+  if (jobs.some(j => j.sourceRef === job.sourceRef)) return;
   fetch(base + '/api/intake/cancel', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-intake-key': INTAKE_KEY },
