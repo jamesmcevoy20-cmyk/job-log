@@ -252,7 +252,10 @@ function clean(body, old) {
     photos: old.photos || [],
     photoMeta: old.photoMeta || {},
     history,
-    created: old.created || Date.now()
+    created: old.created || Date.now(),
+    // keep the link to the booking on the sending site (DIY Guy) so later syncs find this job
+    source: old.source || '',
+    sourceRef: old.sourceRef || ''
   };
 }
 
